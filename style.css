@@ -1,1 +1,41 @@
+:root {
+  --sky-top: #04021a;
+  --hint: #b9a8ff;
+}
 
+html, body {
+  height: 100%;
+  margin: 0;
+  background: var(--sky-top);
+}
+
+body {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+#scene {
+  display: block;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;   /* keeps every pixel sharp when scaled up */
+  cursor: crosshair;
+  touch-action: manipulation;
+}
+
+#hint {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 18px;
+  margin: 0;
+  text-align: center;
+  font: 10px/1.6 "Press Start 2P", ui-monospace, monospace;
+  color: var(--hint);
+  pointer-events: none;
+  animation: hint-fade 1s ease 9s forwards;
+}
+
+@keyframes hint-fade {
+  to { opacity: 0; }
+}
