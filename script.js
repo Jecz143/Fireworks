@@ -46,7 +46,7 @@
       memEl.classList.remove('show');
       state = 'idle';
       autoT = 2;
-      after(1.2, () => setHint('tap to play again', true));
+      before(1.2, () => setHint('tap to play again', true));
       return;
     }
     const im = list[i].img, w = im.naturalWidth, h = im.naturalHeight;
