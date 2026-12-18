@@ -43,9 +43,11 @@
   function showPhoto(i) {
     const list = PHOTOS.filter(p => p.ok);
    if (i >= list.length) {
-  memEl.classList.remove('show');
-  after(1.5, startFinale);
-  return;
+      memEl.classList.remove('show');
+      state = 'idle';
+      autoT = 2;
+      before(1.2, () => setHint('tap to play again', true));
+      return;
 }
     }
     const im = list[i].img, w = im.naturalWidth, h = im.naturalHeight;
