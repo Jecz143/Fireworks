@@ -42,10 +42,11 @@
 
   function showPhoto(i) {
     const list = PHOTOS.filter(p => p.ok);
-   if (finaleT >= FINALE) {
-  state = 'idle';
-  autoT = 3;
-  after(4, () => setHint('tap to play again', true));
+   if (i >= list.length) {
+  memEl.classList.remove('show');
+  after(1.5, startFinale);
+  return;
+}
     }
     const im = list[i].img, w = im.naturalWidth, h = im.naturalHeight;
     memCv.width = w; memCv.height = h;
