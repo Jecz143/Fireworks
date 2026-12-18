@@ -91,7 +91,7 @@
       }
     }
     // crescent moon with a dithered glow
-    const mx = W - 68, my = Math.round(WATER * .21), R = 9;
+    const mx = W - 34, my = Math.round(WATER * .13), R = 9;
     for (let dy = -17; dy <= 17; dy++) {
       for (let dx = -17; dx <= 17; dx++) {
         const d2 = dx * dx + dy * dy;
@@ -231,29 +231,41 @@
     '^': ['01010','11111','11111','11111','01110','00100','00000']   // heart
   };
 
-  function glyphCells(str) {
+  function rowCells(str, yOff) {
     const cells = [];
     let x = 0;
-    for (const ch of str) {
+    for (const ch of str.toUpperCase()) {
       if (ch === ' ') { x += 4; continue; }
       const g = FONT[ch];
       if (!g) { x += 6; continue; }
       for (let y = 0; y < 7; y++)
         for (let i = 0; i < 5; i++)
-          if (g[y][i] === '1') cells.push([x + i, y]);
+          if (g[y][i] === '1') cells.push([x + i, y + yOff]);
       x += 6;
     }
     return { cells, width: x - 1 };
   }
 
-  // ===== THE MESSAGE (capital letters only; ^ makes a heart) =====
+  // '|' splits a line in two on tall (phone) screens and becomes a space on wide ones
+  function glyphCells(str) {
+    const rows = (portrait ? str.split('|') : [str.replace('|', ' ')]).map((t, i) => rowCells(t, i * 11));
+    const width = Math.max(...rows.map(r => r.width));
+    const cells = [];
+    rows.forEach(r => {
+      const off = Math.floor((width - r.width) / 2);
+      r.cells.forEach(([x, y]) => cells.push([x + off, y]));
+    });
+    return { cells, width, height: rows.length * 7 + (rows.length - 1) * 4 };
+  }
+
+  // ===== THE MESSAGE (capitals and digits; ^ makes a heart; | splits a line on phones) =====
   const LINES = [
-    { t: 'HAPPY',          pal: ['#fff3b0', '#ffb703'] },
-    { t: '6TH MONTHSARY', pal: ['#ffe1ef', '#ff6fb1'] },
-    { t: 'MY LOVE',        pal: ['#ffd6e8', '#ff2e88'] },
-    { t: 'JANELLE',        pal: ['#fffbe6', '#ffd166'], big: true },
-    { t: 'I LOVE YOU ^',   pal: ['#ffe1d1', '#ff4d6d'] },
-    { t: 'VERY VERY MUCH', pal: ['#f1dcff', '#c77dff'] }
+    { t: 'HAPPY',           pal: ['#fff6d8', '#f2c46d'] },
+    { t: '7TH|ANNIVERSARY', pal: ['#ffe3ec', '#ff7aa8'] },
+    { t: 'MY LOVE',         pal: ['#ffe4d6', '#ff8f6b'] },
+    { t: 'JANELLE',         pal: ['#fffbe6', '#f2c46d'], big: true },
+    { t: 'I LOVE YOU ^',    pal: ['#ffd9e0', '#e8436a'] },
+    { t: 'VERY VERY|MUCH',  pal: ['#f3e6ff', '#b48cff'] }
   ].map(l => ({ ...l, ...glyphCells(l.t) }));
 
   const baseScale = Math.max(1, Math.floor((W - 8) / Math.max(...LINES.filter(l => !l.big).map(l => l.width))));
@@ -263,12 +275,12 @@
 
   // ---------- fireworks ----------
   const PALS = [
-    ['#fff3b0', '#ffb703'],   // gold
-    ['#ffd6e8', '#ff2e88'],   // pink
-    ['#d6fbff', '#2ec4ff'],   // cyan
-    ['#e6ffd6', '#5eff7a'],   // green
-    ['#f1dcff', '#a855ff'],   // violet
-    ['#ffe1d1', '#ff5a36']    // ember red
+    ['#fff6d8', '#f2c46d'],   // champagne
+    ['#ffe3ec', '#ff7aa8'],   // rose
+    ['#ffe4d6', '#ff8f6b'],   // coral
+    ['#f3e6ff', '#b48cff'],   // lilac
+    ['#e6f6ff', '#7ec8ff'],   // ice
+    ['#ffd9e0', '#e8436a']    // wine
   ];
   const TYPES = ['peony', 'peony', 'double', 'ring', 'willow', 'heart'];
   const ROCKET_G = 60;
@@ -282,7 +294,8 @@
   const after = (s, fn) => timers.push({ t: s, fn });
 
   let state = 'idle';            // idle -> message -> finale -> idle
-  let finaleT = 0, finaleAcc = 0, autoT = .6, clock = 0, winAcc = 0;
+  let finaleT = 0, finaleAcc = 0, autoT = .6, clock = 0, winAcc = 0, farT = 1, meteorT = 5, curBox = null;
+  const meteors = [];
 
   function launch(tx, ty, o = {}) {
     const x = tx ?? rnd(W * .14, W * .86);
@@ -297,11 +310,11 @@
     });
   }
 
-  function burst(x, y, pal, type) {
-    if (!calm) { flash.a = .15; flash.c = hex(pal[1]); }
+  function burst(x, y, pal, type, S = 1, dim = 1) {
+    if (!calm && S === 1) { flash.a = .15; flash.c = hex(pal[1]); }
     let core = hex(pal[0]), edge = hex(pal[1]);
     const make = (vx, vy, o = {}) => parts.push(Object.assign({
-      x, y, vx, vy, age: 0, life: rnd(1.2, 1.8), drag: 1.3, grav: 34,
+      x, y, vx: vx * S, vy: vy * S, dim, age: 0, life: rnd(1.2, 1.8), drag: 1.3, grav: 34,
       core, edge, trail: [], tl: 4, big: Math.random() < .3
     }, o));
 
@@ -350,26 +363,42 @@
     const sc = line.scale;
     const size = sc >= 3 ? sc - 1 : sc;               // little gaps between sparks when big enough
     const sx = Math.round(W / 2 - (line.width * sc) / 2);
-    const sy = Math.round(TEXT_CY - (7 * sc) / 2);
+    const sy = Math.round(TEXT_CY - (line.height * sc) / 2);
     const core = hex(line.pal[0]), edge = hex(line.pal[1]);
     const cs = rgb(core), es = rgb(edge);
-    for (const [gx, gy] of line.cells) {
-      letters.push({
-        ox, oy,
-        tx: sx + gx * sc + (sc - size) / 2,
-        ty: sy + gy * sc + (sc - size) / 2,
-        age: -rnd(0, .15), tin: rnd(.75, 1), hold: rnd(1.6, 2), fade: rnd(.7, 1),
-        size, core, edge, cs, es
-      });
+    curBox = { x0: sx - 18, x1: sx + line.width * sc + 18, y0: sy - 18, y1: sy + line.height * sc + 22 };
+    const add = (tx, ty, sz, delay, hs) => letters.push({
+      ox, oy, tx, ty, age: -delay, tin: rnd(.75, 1), hold: rnd(1.6, 2), fade: rnd(.7, 1),
+      size: sz, core, edge, cs, hs: hs || es
+    });
+    for (const [gx, gy] of line.cells) {               // letters fade from light to colour, top to bottom
+      add(sx + gx * sc + (sc - size) / 2, sy + gy * sc + (sc - size) / 2, size, rnd(0, .15),
+          rgb(mix(core, edge, gy / Math.max(6, line.height - 1))));
     }
+    // a thin flourish under the words: dotted line, a diamond, two sparkles
+    const fy = sy + line.height * sc + 5, half = Math.round(line.width * sc * .3), cx = Math.round(W / 2);
+    const plus = [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]];
+    for (let dx = 6; dx <= half; dx += 3) { add(cx - dx, fy, 1, rnd(.3, .6)); add(cx + dx, fy, 1, rnd(.3, .6)); }
+    plus.forEach(([a, b]) => add(cx + a, fy + b, 1, .4, cs));
+    [-half - 5, half + 5].forEach(dx => plus.forEach(([a, b]) => add(cx + dx + a, fy + b, 1, .5, cs)));
     for (let i = 0; i < 26; i++) {                    // a small glittery pop at the centre
-      const a = rnd(0, TAU), s = rnd(15, 40);
+      const an = rnd(0, TAU), v = rnd(15, 40);
       parts.push({
-        x: ox, y: oy, vx: Math.cos(a) * s, vy: Math.sin(a) * s, age: 0, life: rnd(.4, .8),
+        x: ox, y: oy, vx: Math.cos(an) * v, vy: Math.sin(an) * v, age: 0, life: rnd(.4, .8),
         drag: 2, grav: 10, core, edge, trail: [], tl: 2
       });
     }
     if (!calm) { flash.a = .12; flash.c = edge; }
+  }
+
+  // small, dim bursts far away, to give the sky depth (kept clear of the words)
+  function farBurst() {
+    for (let t = 0; t < 8; t++) {
+      const x = rnd(W * .06, W * .94), y = rnd(WATER * .1, WATER * .5), b = curBox;
+      if (state === 'message' && b && x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1) continue;
+      burst(x, y, pick(PALS), pick(['peony', 'ring', 'heart', 'willow']), rnd(.35, .5), .6);
+      return;
+    }
   }
 
   // ---------- the show ----------
@@ -383,6 +412,7 @@
 
   function startFinale() {
     state = 'finale';
+    curBox = null;
     finaleT = 0;
     finaleAcc = 0;
     for (let i = 0; i < 5; i++) after(i * .15, () => launch());
@@ -426,6 +456,23 @@
         autoT = 3;
         after(4, () => setHint('tap to play again', true));
       }
+    }
+
+    // distant bursts + the odd shooting star
+    farT -= dt;
+    if (farT <= 0 && state !== 'idle') {
+      farT = state === 'finale' ? rnd(.5, 1) : rnd(.9, 1.7);
+      farBurst();
+    }
+    meteorT -= dt;
+    if (meteorT <= 0) {
+      meteorT = rnd(7, 14);
+      meteors.push({ x: rnd(0, W * .6), y: rnd(2, WATER * .2), vx: rnd(70, 95), vy: rnd(25, 40), age: 0 });
+    }
+    for (let i = meteors.length - 1; i >= 0; i--) {
+      const m = meteors[i];
+      m.age += dt; m.x += m.vx * dt; m.y += m.vy * dt;
+      if (m.age > 1.1) meteors.splice(i, 1);
     }
 
     // rockets
@@ -535,7 +582,7 @@
       if (fp > 0) y += fp * fp * 12;                                // sparks drift down as they fade
       const a = Math.ceil((1 - fp) * 4) / 4;
       const hot = p.age < p.tin + .25 || Math.random() < .08;
-      const col = hot ? p.cs : p.es;
+      const col = hot ? p.cs : p.hs;
       if (!arrived) {
         for (let k = 1; k <= 3; k++) {
           const q = lpos(p, Math.max(0, p.age - k * .035));
@@ -556,7 +603,7 @@
     for (const p of parts) {
       const f = p.age / p.life;
       if (p.flicker && Math.random() < .3) continue;
-      const a = Math.ceil((1 - f * f) * 4) / 4;           // stepped fade = crunchy pixels
+      const a = Math.ceil((1 - f * f) * 4) / 4 * (p.dim || 1);   // stepped fade = crunchy pixels
       const col = colorAt(p, f);
       for (let k = 1; k < p.trail.length; k++) {
         plot(p.trail[k][0], p.trail[k][1], a * (1 - k / p.trail.length) * .55, col, refl);
@@ -564,6 +611,22 @@
       plot(p.x, p.y, a, col, refl, p.big && f < .22 ? 2 : 1);
     }
     drawLetters(refl);
+    ctx.globalAlpha = 1;
+  }
+
+  // two people and a lantern in a little boat on the river
+  function drawBoat() {
+    const bx = Math.round(W * .16 + Math.sin(clock * .2) * 2);
+    const by = WATER + Math.round((H - WATER) * .3) + Math.round(Math.sin(clock * 1.1) * .6);
+    const R = (x, y, w, h, c, a = 1) => { ctx.globalAlpha = a; ctx.fillStyle = c; ctx.fillRect(bx + x, by + y, w, h); };
+    const lit = .8 + .2 * Math.sin(clock * 7) * Math.random();
+    R(0, 0, 22, 1, '#5a4380'); R(1, 1, 20, 1, '#150a2c'); R(3, 2, 16, 1, '#150a2c');   // hull
+    R(5, -5, 5, 5, '#6b3a6b'); R(8, -8, 3, 3, '#6b3a6b');                               // her
+    R(12, -5, 5, 5, '#3b4a86'); R(11, -8, 3, 3, '#3b4a86');                             // him, heads together
+    R(10, -2, 2, 1, '#f2c7a5');                                                         // holding hands
+    R(16, -5, 1, 5, '#c98a5a'); R(13, -8, 1, 3, '#f2c7a5');                             // lantern light on his side
+    R(19, -9, 1, 9, '#4a3566'); R(18, -12, 3, 1, '#a8601a'); R(18, -11, 3, 3, '#ffd27a', lit);
+    for (let i = 0; i < 6; i++) R(19 + Math.round(Math.sin(clock * 3 + i)), 4 + i, 1, 1, '#ffd27a', .35 - i * .05);
     ctx.globalAlpha = 1;
   }
 
@@ -586,6 +649,12 @@
     }
     ctx.globalAlpha = 1;
 
+    for (const m of meteors) {
+      for (let k = 0; k < 9; k++) {
+        plot(m.x - m.vx * k * .012, m.y - m.vy * k * .012, (1 - k / 9) * Math.min(1, (1.1 - m.age) * 2), '#ffffff', false);
+      }
+    }
+    ctx.globalAlpha = 1;
     drawFireworks(false);                                  // behind the skyline
     ctx.drawImage(city, 0, 0);
 
@@ -620,6 +689,8 @@
       ctx.globalAlpha = .1;
       ctx.fillRect(x, y, w, 1);
     }
+
+    drawBoat();
 
     // light from the latest burst washes over the scene
     if (flash.a > 0) {
