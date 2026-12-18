@@ -310,7 +310,7 @@
     { t: '7TH|MONTHSARYY', pal: ['#ffe3ec', '#ff7aa8'] },
     { t: 'MY LOVEEE',         pal: ['#ffe4d6', '#ff8f6b'] },
     { t: 'JANELLE',         pal: ['#fffbe6', '#f2c46d'], big: true },
-    { t: 'I LOVE YOUII ^',    pal: ['#ffd9e0', '#e8436a'] },
+    { t: 'I LOVE YOUUUU ^',    pal: ['#ffd9e0', '#e8436a'] },
     { t: 'VERY VERY|MUCHIEE',  pal: ['#f3e6ff', '#b48cff'] }
   ].map(l => ({ ...l, ...glyphCells(l.t) }));
 
