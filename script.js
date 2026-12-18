@@ -42,13 +42,12 @@
 
   function showPhoto(i) {
     const list = PHOTOS.filter(p => p.ok);
-   if (i >= list.length) {
+    if (i >= list.length) {
       memEl.classList.remove('show');
       state = 'idle';
       autoT = 2;
-      before(1.2, () => setHint('tap to play again', true));
+      after(1.2, () => setHint('tap to play again', true));
       return;
-}
     }
     const im = list[i].img, w = im.naturalWidth, h = im.naturalHeight;
     memCv.width = w; memCv.height = h;
@@ -58,16 +57,16 @@
     memCv.style.height = Math.round(h * s) + 'px';
     memCap.textContent = list[i].cap;
     const tmp = document.createElement('canvas');
-[16, 9, 6, 4, 2, 1].forEach((k, n) => after(n * .13, () => {
-  tmp.width = Math.max(1, Math.ceil(w / k));
-  tmp.height = Math.max(1, Math.ceil(h / k));
-  const t = tmp.getContext('2d');
-  t.imageSmoothingEnabled = true;
-  t.drawImage(im, 0, 0, tmp.width, tmp.height);
-  mctx.imageSmoothingEnabled = false;
-  mctx.clearRect(0, 0, w, h);
-  mctx.drawImage(tmp, 0, 0, tmp.width, tmp.height, 0, 0, w, h);
-}));
+    [16, 9, 6, 4, 2, 1].forEach((k, n) => after(n * .13, () => {   // blocky -> sharp, like a photo developing
+      tmp.width = Math.max(1, Math.ceil(w / k));
+      tmp.height = Math.max(1, Math.ceil(h / k));
+      const t = tmp.getContext('2d');
+      t.imageSmoothingEnabled = true;
+      t.drawImage(im, 0, 0, tmp.width, tmp.height);
+      mctx.imageSmoothingEnabled = false;
+      mctx.clearRect(0, 0, w, h);
+      mctx.drawImage(tmp, 0, 0, tmp.width, tmp.height, 0, 0, w, h);
+    }));
     memEl.classList.add('show');
     after(SHOW_FOR - .7, () => memEl.classList.remove('show'));
     after(SHOW_FOR, () => showPhoto(i + 1));
@@ -308,7 +307,7 @@
   // ===== THE MESSAGE (capitals and digits; ^ makes a heart; | splits a line on phones) =====
   const LINES = [
     { t: 'HAPPY',           pal: ['#fff6d8', '#f2c46d'] },
-    { t: '7TH|MONTHSARY', pal: ['#ffe3ec', '#ff7aa8'] },
+    { t: '7TH|ANNIVERSARY', pal: ['#ffe3ec', '#ff7aa8'] },
     { t: 'MY LOVE',         pal: ['#ffe4d6', '#ff8f6b'] },
     { t: 'JANELLE',         pal: ['#fffbe6', '#f2c46d'], big: true },
     { t: 'I LOVE YOU ^',    pal: ['#ffd9e0', '#e8436a'] },
