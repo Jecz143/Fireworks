@@ -1,15 +1,30 @@
 (() => {
   // ---------- setup ----------
-  const W = 320, H = 180;          // the tiny "real" resolution; CSS scales it up
-  const WATER = 160;               // y where the river begins
+  // Phones held upright get a tall scene; everything else gets a wide one.
+  const portrait = matchMedia('(orientation: portrait)').matches;
+  const W = portrait ? 180 : 320;       // tiny "real" resolution; CSS scales it up
+  const H = portrait ? 320 : 180;
+  const WATER = Math.round(H * .89);    // y where the river begins
+  const TEXT_CY = Math.round(WATER * .35);   // vertical centre of the lettering
   const TAU = Math.PI * 2;
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ===== EASY THINGS TO TWEAK =====
+  const GAP = 4.3;        // seconds between each line of the message
+  const FINALE = 18;      // finale length in seconds (try 10 for a shorter one)
+  // The message lives in LINES further down.
 
   const canvas = document.getElementById('scene');
   const ctx = canvas.getContext('2d');
   canvas.width = W;
   canvas.height = H;
   ctx.imageSmoothingEnabled = false;
+
+  const hint = document.getElementById('hint');
+  function setHint(text, show) {
+    if (text) hint.textContent = text;
+    hint.classList.toggle('hide', !show);
+  }
 
   function fit() {
     let s = Math.min(innerWidth / W, innerHeight / H);
@@ -19,6 +34,8 @@
   }
   addEventListener('resize', fit);
   fit();
+  // rotating the phone switches layouts, so just reload
+  matchMedia('(orientation: portrait)').addEventListener('change', () => location.reload());
 
   // ---------- helpers ----------
   function mulberry32(a) {
@@ -74,7 +91,7 @@
       }
     }
     // crescent moon with a dithered glow
-    const mx = 252, my = 34, R = 9;
+    const mx = W - 68, my = Math.round(WATER * .21), R = 9;
     for (let dy = -17; dy <= 17; dy++) {
       for (let dx = -17; dx <= 17; dx++) {
         const d2 = dx * dx + dy * dy;
@@ -113,6 +130,7 @@
   const WIN_COLORS = ['#ffd27a', '#ffd27a', '#ffb84d', '#ffe9b0', '#8fe3ff'];
   const allWindows = [];
   const beacons = [];
+  const hs = H / 180;                                  // taller skyline on tall screens
 
   function makeLayer(o) {
     const [c, g] = mk();
@@ -120,7 +138,7 @@
     let x = -Math.floor(r() * 8);
     while (x < W) {
       const w = Math.floor(o.minW + r() * (o.maxW - o.minW));
-      const h = Math.floor(o.minH + r() * (o.maxH - o.minH));
+      const h = Math.floor((o.minH + r() * (o.maxH - o.minH)) * hs);
       const top = WATER - h;
       g.fillStyle = o.color;
       g.fillRect(x, top, w, h);
@@ -180,6 +198,59 @@
   wg.fillStyle = 'rgba(6,4,28,.55)';
   wg.fillRect(0, WATER, W, H - WATER);
 
+  // ---------- pixel lettering ----------
+  // 5x7 glyphs. '1' = a firework spark.
+  const FONT = {
+    A: ['01110','10001','10001','11111','10001','10001','10001'],
+    C: ['01111','10000','10000','10000','10000','10000','01111'],
+    E: ['11111','10000','10000','11110','10000','10000','11111'],
+    H: ['10001','10001','10001','11111','10001','10001','10001'],
+    I: ['01110','00100','00100','00100','00100','00100','01110'],
+    J: ['00111','00010','00010','00010','00010','10010','01100'],
+    L: ['10000','10000','10000','10000','10000','10000','11111'],
+    M: ['10001','11011','10101','10101','10001','10001','10001'],
+    N: ['10001','11001','10101','10011','10001','10001','10001'],
+    O: ['01110','10001','10001','10001','10001','10001','01110'],
+    P: ['11110','10001','10001','11110','10000','10000','10000'],
+    R: ['11110','10001','10001','11110','10100','10010','10001'],
+    S: ['01111','10000','10000','01110','00001','00001','11110'],
+    T: ['11111','00100','00100','00100','00100','00100','00100'],
+    U: ['10001','10001','10001','10001','10001','10001','01110'],
+    V: ['10001','10001','10001','10001','10001','01010','00100'],
+    Y: ['10001','10001','01010','00100','00100','00100','00100'],
+    '^': ['01010','11111','11111','11111','01110','00100','00000']   // heart
+  };
+
+  function glyphCells(str) {
+    const cells = [];
+    let x = 0;
+    for (const ch of str) {
+      if (ch === ' ') { x += 4; continue; }
+      const g = FONT[ch];
+      if (!g) { x += 6; continue; }
+      for (let y = 0; y < 7; y++)
+        for (let i = 0; i < 5; i++)
+          if (g[y][i] === '1') cells.push([x + i, y]);
+      x += 6;
+    }
+    return { cells, width: x - 1 };
+  }
+
+  // ===== THE MESSAGE (capital letters only; ^ makes a heart) =====
+  const LINES = [
+    { t: 'HAPPY',          pal: ['#fff3b0', '#ffb703'] },
+    { t: 'MONTHSARY',      pal: ['#ffe1ef', '#ff6fb1'] },
+    { t: 'MY LOVE',        pal: ['#ffd6e8', '#ff2e88'] },
+    { t: 'JANELLE',        pal: ['#fffbe6', '#ffd166'], big: true },
+    { t: 'I LOVE YOU ^',   pal: ['#ffe1d1', '#ff4d6d'] },
+    { t: 'VERY VERY MUCH', pal: ['#f1dcff', '#c77dff'] }
+  ].map(l => ({ ...l, ...glyphCells(l.t) }));
+
+  const baseScale = Math.max(1, Math.floor((W - 8) / Math.max(...LINES.filter(l => !l.big).map(l => l.width))));
+  LINES.forEach(l => {
+    l.scale = l.big ? Math.min(baseScale + 1, Math.floor((W - 8) / l.width)) : baseScale;
+  });
+
   // ---------- fireworks ----------
   const PALS = [
     ['#fff3b0', '#ffb703'],   // gold
@@ -195,20 +266,24 @@
 
   const rockets = [];
   const parts = [];
+  const letters = [];
   const flash = { a: 0, c: [255, 255, 255] };
   const timers = [];
   const after = (s, fn) => timers.push({ t: s, fn });
 
-  function launch(tx, ty) {
-    const x = tx ?? rnd(45, W - 45);
-    const sx = clamp(x + rnd(-14, 14), 4, W - 4);
+  let state = 'idle';            // idle -> message -> finale -> idle
+  let finaleT = 0, finaleAcc = 0, autoT = .6, clock = 0, winAcc = 0;
+
+  function launch(tx, ty, o = {}) {
+    const x = tx ?? rnd(W * .14, W * .86);
+    const sx = clamp(x + rnd(-12, 12), 4, W - 4);
     const y0 = WATER - 2;
-    const top = clamp(ty ?? rnd(26, 78), 18, 120);
+    const top = clamp(ty ?? rnd(WATER * .15, WATER * .48), 14, WATER - 30);
     const vy = -Math.sqrt(2 * ROCKET_G * (y0 - top));
     const T = -vy / ROCKET_G;
     rockets.push({
       x: sx, y: y0, vx: (x - sx) / T, vy,
-      trail: [], pal: pick(PALS), type: pick(TYPES)
+      trail: [], pal: o.pal || pick(PALS), type: o.type || pick(TYPES), text: o.text || null
     });
   }
 
@@ -260,23 +335,89 @@
     }
   }
 
+  // A rocket reaches the top and the sparks fly out to form the letters.
+  function spawnText(line, ox, oy) {
+    const sc = line.scale;
+    const size = sc >= 3 ? sc - 1 : sc;               // little gaps between sparks when big enough
+    const sx = Math.round(W / 2 - (line.width * sc) / 2);
+    const sy = Math.round(TEXT_CY - (7 * sc) / 2);
+    const core = hex(line.pal[0]), edge = hex(line.pal[1]);
+    const cs = rgb(core), es = rgb(edge);
+    for (const [gx, gy] of line.cells) {
+      letters.push({
+        ox, oy,
+        tx: sx + gx * sc + (sc - size) / 2,
+        ty: sy + gy * sc + (sc - size) / 2,
+        age: -rnd(0, .15), tin: rnd(.75, 1), hold: rnd(1.6, 2), fade: rnd(.7, 1),
+        size, core, edge, cs, es
+      });
+    }
+    for (let i = 0; i < 26; i++) {                    // a small glittery pop at the centre
+      const a = rnd(0, TAU), s = rnd(15, 40);
+      parts.push({
+        x: ox, y: oy, vx: Math.cos(a) * s, vy: Math.sin(a) * s, age: 0, life: rnd(.4, .8),
+        drag: 2, grav: 10, core, edge, trail: [], tl: 2
+      });
+    }
+    if (!calm) { flash.a = .12; flash.c = edge; }
+  }
+
+  // ---------- the show ----------
+  function startShow() {
+    state = 'message';
+    setHint('', false);
+    LINES.forEach((ln, i) => after(i * GAP, () => launch(W / 2, TEXT_CY, { text: ln, pal: ln.pal })));
+    const flight = Math.sqrt((2 * (WATER - 2 - TEXT_CY)) / ROCKET_G);
+    after((LINES.length - 1) * GAP + flight + 2.4, startFinale);
+  }
+
+  function startFinale() {
+    state = 'finale';
+    finaleT = 0;
+    finaleAcc = 0;
+    for (let i = 0; i < 5; i++) after(i * .15, () => launch());
+    // the big closing volley of willows and doubles across the whole sky
+    after(FINALE - 2.4, () => {
+      for (let i = 0; i < 8; i++) {
+        after(i * .1, () => launch(W * (.12 + .76 * (i / 7)), rnd(WATER * .15, WATER * .35),
+                                   { type: i % 2 ? 'willow' : 'double' }));
+      }
+    });
+  }
+
   function update(dt) {
     // timers
     for (let i = timers.length - 1; i >= 0; i--) {
       timers[i].t -= dt;
-      if (timers[i].t <= 0) { timers[i].fn(); timers.splice(i, 1); }
+      if (timers[i].t <= 0) { const fn = timers[i].fn; timers.splice(i, 1); fn(); }
     }
-    // auto show
-    autoT -= dt;
-    if (autoT <= 0) {
-      if (Math.random() < .22) {
-        for (let i = 0; i < 3; i++) after(i * .28, () => launch());
-        autoT = rnd(2.4, 3.6);
-      } else {
-        launch();
-        autoT = rnd(.7, 1.7) * (calm ? 1.8 : 1);
+
+    if (state === 'idle') {                            // gentle show while waiting for a tap
+      autoT -= dt;
+      if (autoT <= 0) {
+        if (Math.random() < .22) {
+          for (let i = 0; i < 3; i++) after(i * .28, () => launch());
+          autoT = rnd(2.4, 3.6);
+        } else {
+          launch();
+          autoT = rnd(.7, 1.7) * (calm ? 1.8 : 1);
+        }
+      }
+    } else if (state === 'finale') {                   // builds and builds
+      finaleT += dt;
+      const rate = finaleT < 3 ? 2 : finaleT < 9 ? 3.5 : finaleT < 14 ? 5.5 : 9;
+      finaleAcc += rate * dt;
+      while (finaleAcc >= 1) {
+        finaleAcc -= 1;
+        if (rockets.length < 16) launch();
+      }
+      if (finaleT >= FINALE) {
+        state = 'idle';
+        autoT = 3;
+        after(4, () => setHint('tap to play again', true));
       }
     }
+
     // rockets
     for (let i = rockets.length - 1; i >= 0; i--) {
       const r = rockets[i];
@@ -285,15 +426,19 @@
       r.y += r.vy * dt;
       r.trail.unshift([r.x, r.y]);
       if (r.trail.length > 8) r.trail.pop();
-      parts.push({                                     // little embers falling off the rocket
-        x: r.x, y: r.y, vx: rnd(-6, 6), vy: rnd(5, 15), age: 0, life: rnd(.25, .5),
-        drag: 1, grav: 30, core: [255, 233, 168], edge: [255, 159, 28], trail: [], tl: 0
-      });
+      if (parts.length < 1600) {
+        parts.push({                                   // little embers falling off the rocket
+          x: r.x, y: r.y, vx: rnd(-6, 6), vy: rnd(5, 15), age: 0, life: rnd(.25, .5),
+          drag: 1, grav: 30, core: [255, 233, 168], edge: [255, 159, 28], trail: [], tl: 0
+        });
+      }
       if (r.vy > -8) {
-        burst(r.x, r.y, r.pal, r.type);
+        if (r.text) spawnText(r.text, r.x, r.y);
+        else burst(r.x, r.y, r.pal, r.type);
         rockets.splice(i, 1);
       }
     }
+
     // particles
     for (let i = parts.length - 1; i >= 0; i--) {
       const p = parts[i];
@@ -318,8 +463,22 @@
       p.trail.unshift([p.x, p.y]);
       if (p.trail.length > p.tl) p.trail.pop();
     }
-    // sky flash decay
+
+    // lettering sparks
+    for (let i = letters.length - 1; i >= 0; i--) {
+      const p = letters[i];
+      p.age += dt;
+      if (p.age > p.tin + p.hold + p.fade) { letters.splice(i, 1); continue; }
+      if (p.age > p.tin && p.age < p.tin + p.hold && Math.random() < .003 && parts.length < 1600) {
+        parts.push({                                   // the odd spark drips off the letters
+          x: p.tx, y: p.ty, vx: rnd(-4, 4), vy: rnd(0, 8), age: 0, life: rnd(.3, .6),
+          drag: 1, grav: 25, core: p.core, edge: p.edge, trail: [], tl: 0
+        });
+      }
+    }
+
     flash.a = Math.max(0, flash.a - dt * .35);
+
     // twinkling windows
     winAcc += dt;
     while (winAcc > .12) {
@@ -330,8 +489,6 @@
   }
 
   // ---------- drawing ----------
-  let clock = 0, autoT = .6, winAcc = 0;
-
   function plot(x, y, a, col, refl, size = 1) {
     let px = Math.floor(x), py = Math.floor(y);
     if (refl) {
@@ -352,6 +509,33 @@
     return rgb(mix(p.edge, DARK, k * .7));
   }
 
+  function lpos(p, age) {
+    const k = clamp(age / p.tin, 0, 1);
+    const e = 1 - Math.pow(1 - k, 3);                  // fast out, gentle landing
+    return [p.ox + (p.tx - p.ox) * e, p.oy + (p.ty - p.oy) * e];
+  }
+
+  function drawLetters(refl) {
+    for (const p of letters) {
+      if (p.age < 0) continue;
+      const arrived = p.age >= p.tin;
+      const fp = arrived ? clamp((p.age - p.tin - p.hold) / p.fade, 0, 1) : 0;
+      if (arrived && fp === 0 && Math.random() < .1) continue;     // twinkle
+      let [x, y] = lpos(p, p.age);
+      if (fp > 0) y += fp * fp * 12;                                // sparks drift down as they fade
+      const a = Math.ceil((1 - fp) * 4) / 4;
+      const hot = p.age < p.tin + .25 || Math.random() < .08;
+      const col = hot ? p.cs : p.es;
+      if (!arrived) {
+        for (let k = 1; k <= 3; k++) {
+          const q = lpos(p, Math.max(0, p.age - k * .035));
+          plot(q[0], q[1], .5 / k, col, refl);
+        }
+      }
+      plot(x, y, a, col, refl, p.size);
+    }
+  }
+
   function drawFireworks(refl) {
     for (const r of rockets) {
       for (let k = 1; k < r.trail.length; k++) {
@@ -369,6 +553,7 @@
       }
       plot(p.x, p.y, a, col, refl, p.big && f < .22 ? 2 : 1);
     }
+    drawLetters(refl);
     ctx.globalAlpha = 1;
   }
 
@@ -420,6 +605,7 @@
     ctx.fillStyle = '#a98bff';
     for (let i = 0; i < 9; i++) {
       const y = WATER + 2 + i * 2, w = 6 + ((i * 7) % 9);
+      if (y >= H) break;
       const x = Math.floor(((clock * (5 + i * 2) + i * 57) % (W + w)) - w);
       ctx.globalAlpha = .1;
       ctx.fillRect(x, y, w, 1);
@@ -436,17 +622,15 @@
     ctx.globalAlpha = 1;
   }
 
-  // ---------- input ----------
-  canvas.addEventListener('pointerdown', e => {
-    const rect = canvas.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width) * W;
-    const y = ((e.clientY - rect.top) / rect.height) * H;
-    launch(x, y);
-  });
-  addEventListener('keydown', e => {
-    if (e.code === 'Space') {
-      e.preventDefault();
-      for (let i = 0; i < 10; i++) after(i * .12, () => launch());
+  // ---------- input: one tap starts everything ----------
+  addEventListener('pointerdown', e => {
+    if (state === 'idle') {
+      startShow();
+    } else if (state === 'finale') {                       // extra rockets wherever you tap
+      const rect = canvas.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * W;
+      const y = ((e.clientY - rect.top) / rect.height) * H;
+      if (x >= 0 && x <= W && y >= 0 && y <= H) launch(x, y);
     }
   });
 
