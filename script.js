@@ -239,7 +239,7 @@
   // ===== THE MESSAGE (capital letters only; ^ makes a heart) =====
   const LINES = [
     { t: 'HAPPY',          pal: ['#fff3b0', '#ffb703'] },
-    { t: 'MONTHSARY',      pal: ['#ffe1ef', '#ff6fb1'] },
+    { t: '6TH MONTHSARY',      pal: ['#ffe1ef', '#ff6fb1'] },
     { t: 'MY LOVE',        pal: ['#ffd6e8', '#ff2e88'] },
     { t: 'JANELLE',        pal: ['#fffbe6', '#ffd166'], big: true },
     { t: 'I LOVE YOU ^',   pal: ['#ffe1d1', '#ff4d6d'] },
