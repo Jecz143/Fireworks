@@ -307,7 +307,7 @@
   // ===== THE MESSAGE (capitals and digits; ^ makes a heart; | splits a line on phones) =====
   const LINES = [
     { t: 'HAPPY',           pal: ['#fff6d8', '#f2c46d'] },
-    { t: '7TH|MONTHSARY', pal: ['#ffe3ec', '#ff7aa8'] },
+    { t: '7TH|ANNIVERSARY', pal: ['#ffe3ec', '#ff7aa8'] },
     { t: 'MY LOVE',         pal: ['#ffe4d6', '#ff8f6b'] },
     { t: 'JANELLE',         pal: ['#fffbe6', '#f2c46d'], big: true },
     { t: 'I LOVE YOU ^',    pal: ['#ffd9e0', '#e8436a'] },
