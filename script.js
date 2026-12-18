@@ -757,6 +757,7 @@
   // ---------- input: one tap starts everything ----------
   addEventListener('pointerdown', e => {
     if (state === 'idle') {
+       bgMusic.play().catch(err => console.log('Music playback failed:', err));
       startShow();
     } else if (state === 'finale') {                       // extra rockets wherever you tap
       const rect = canvas.getBoundingClientRect();
