@@ -307,11 +307,11 @@
   // ===== THE MESSAGE (capitals and digits; ^ makes a heart; | splits a line on phones) =====
   const LINES = [
     { t: 'HAPPY',           pal: ['#fff6d8', '#f2c46d'] },
-    { t: '7TH|ANNIVERSARY', pal: ['#ffe3ec', '#ff7aa8'] },
-    { t: 'MY LOVE',         pal: ['#ffe4d6', '#ff8f6b'] },
+    { t: '7TH|MONTHSARYY', pal: ['#ffe3ec', '#ff7aa8'] },
+    { t: 'MY LOVEEE',         pal: ['#ffe4d6', '#ff8f6b'] },
     { t: 'JANELLE',         pal: ['#fffbe6', '#f2c46d'], big: true },
-    { t: 'I LOVE YOU ^',    pal: ['#ffd9e0', '#e8436a'] },
-    { t: 'VERY VERY|MUCH',  pal: ['#f3e6ff', '#b48cff'] }
+    { t: 'I LOVE YOUII ^',    pal: ['#ffd9e0', '#e8436a'] },
+    { t: 'VERY VERY|MUCHIEE',  pal: ['#f3e6ff', '#b48cff'] }
   ].map(l => ({ ...l, ...glyphCells(l.t) }));
 
   const baseScale = Math.max(1, Math.floor((W - 8) / Math.max(...LINES.filter(l => !l.big).map(l => l.width))));
