@@ -26,6 +26,52 @@
     hint.classList.toggle('hide', !show);
   }
 
+  // ---------- the photo memories (pixel-art PNGs sitting next to index.html) ----------
+  const PHOTOS = [
+    { file: 'memory1.png', cap: 'before us' },
+    { file: 'memory2.png', cap: 'that look' },
+    { file: 'memory3.png', cap: 'and then us' },
+    { file: 'memory4.png', cap: 'always you' }
+  ];
+  const SHOW_FOR = 4.6;                       // seconds each photo stays up
+  PHOTOS.forEach(p => { p.img = new Image(); p.img.onload = () => { p.ok = true; }; p.img.src = p.file; });
+  const memEl = document.getElementById('memory');
+  const memCv = document.getElementById('memcanvas');
+  const memCap = document.getElementById('memcap');
+  const mctx = memCv.getContext('2d');
+
+  function showPhoto(i) {
+    const list = PHOTOS.filter(p => p.ok);
+    if (i >= list.length) {
+      memEl.classList.remove('show');
+      state = 'idle';
+      autoT = 2;
+      after(1.2, () => setHint('tap to play again', true));
+      return;
+    }
+    const im = list[i].img, w = im.naturalWidth, h = im.naturalHeight;
+    memCv.width = w; memCv.height = h;
+    const sc = Math.min(innerWidth * .78 / w, innerHeight * .56 / h);
+    const s = sc >= 2 ? Math.floor(sc) : sc;               // whole-number pixels when there is room
+    memCv.style.width = Math.round(w * s) + 'px';
+    memCv.style.height = Math.round(h * s) + 'px';
+    memCap.textContent = list[i].cap;
+    const tmp = document.createElement('canvas');
+    [16, 9, 6, 4, 2, 1].forEach((k, n) => after(n * .13, () => {   // blocky -> sharp, like a photo developing
+      tmp.width = Math.max(1, Math.ceil(w / k));
+      tmp.height = Math.max(1, Math.ceil(h / k));
+      const t = tmp.getContext('2d');
+      t.imageSmoothingEnabled = true;
+      t.drawImage(im, 0, 0, tmp.width, tmp.height);
+      mctx.imageSmoothingEnabled = false;
+      mctx.clearRect(0, 0, w, h);
+      mctx.drawImage(tmp, 0, 0, tmp.width, tmp.height, 0, 0, w, h);
+    }));
+    memEl.classList.add('show');
+    after(SHOW_FOR - .7, () => memEl.classList.remove('show'));
+    after(SHOW_FOR, () => showPhoto(i + 1));
+  }
+
   function fit() {
     let s = Math.min(innerWidth / W, innerHeight / H);
     if (s >= 2) s = Math.floor(s);          // whole-number scaling = perfect pixels
@@ -432,7 +478,7 @@
       if (timers[i].t <= 0) { const fn = timers[i].fn; timers.splice(i, 1); fn(); }
     }
 
-    if (state === 'idle') {                            // gentle show while waiting for a tap
+    if (state === 'idle' || state === 'memories') {    // gentle show while waiting, and behind the photos
       autoT -= dt;
       if (autoT <= 0) {
         if (Math.random() < .22) {
@@ -452,9 +498,14 @@
         if (rockets.length < 16) launch();
       }
       if (finaleT >= FINALE) {
-        state = 'idle';
         autoT = 3;
-        after(4, () => setHint('tap to play again', true));
+        if (PHOTOS.some(p => p.ok)) {
+          state = 'memories';
+          after(1.5, () => showPhoto(0));
+        } else {
+          state = 'idle';
+          after(4, () => setHint('tap to play again', true));
+        }
       }
     }
 

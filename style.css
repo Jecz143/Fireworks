@@ -48,4 +48,38 @@ body {
 @keyframes hint-pulse {
   0%, 100% { opacity: .55; }
   50%      { opacity: 1; }
-}ddddddddddddddddd
+}
+
+/* ---- photo memories after the finale ---- */
+#memory {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .7s ease;
+}
+
+#memory.show { opacity: 1; }
+
+#card {
+  margin: 0;
+  padding: 10px 10px 14px;
+  background: #12082b;
+  box-shadow: 0 0 0 2px #f2c46d, 0 0 0 6px #12082b, 0 0 0 8px #ff7aa8,
+              0 14px 60px rgba(255, 122, 168, .28);
+}
+
+#memcanvas {
+  display: block;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+}
+
+#memcap {
+  margin-top: 12px;
+  text-align: center;
+  font: 10px/1.6 "Press Start 2P", ui-monospace, monospace;
+  color: #fff6d8;
+}
